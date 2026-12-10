@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Disc player remote</title>
+<style>
+  :root { color-scheme: light dark; }
+  body { font-family: system-ui, sans-serif; margin: 0 auto; padding: 24px; max-width: 420px; text-align: center; }
+  h1 { font-size: 22px; font-weight: 600; }
+  #status { margin: 12px 0 20px; font-size: 15px; opacity: .8; min-height: 1.4em; }
+  button { font-size: 18px; border-radius: 16px; border: 1px solid #8886; padding: 20px 10px; width: 100%; cursor: pointer; background: #8882; color: inherit; }
+  button:disabled { opacity: .4; cursor: default; }
+  button:active:not(:disabled) { transform: scale(.97); }
+  #connect { background: #2563eb; color: #fff; border: none; margin-bottom: 8px; }
+  #showAll { background: none; border: none; font-size: 13px; opacity: .7; padding: 8px; text-decoration: underline; margin-bottom: 16px; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+</style>
+</head>
+<body>
+  <h1>Disc player remote</h1>
+  <div id="status">Not connected</div>
+
+  <button id="connect">Connect to player</button>
+  <button id="showAll">Can't see it? Show all devices</button>
+
+  <div class="grid">
+    <button id="play" disabled>Play</button>
+    <button id="pause" disabled>Pause</button>
+    <button id="down" disabled>Volume &minus;</button>
+    <button id="up" disabled>Volume +</button>
+  </div>
+
+<script>
+  const SERVICE = 0xFFE0;
+  const CHARACTERISTIC = 0xFFE1;
+  const COMMANDS = { play: 'p', pause: 's', up: 'u', down: 'd' };
+
+  const statusEl = document.getElementById('status');
+  const connectBtn = document.getElementById('connect');
+  const controls = Object.keys(COMMANDS).map(id => document.getElementById(id));
+
+  let device = null;
+  let characteristic = null;
+  let busy = false;
+
+  function setStatus(text) { statusEl.textContent = text; }
+  function setControls(on) { controls.forEach(b => b.disabled = !on); }
+
+  if (!navigator.bluetooth) {
+    setStatus("This browser can't use Bluetooth. On Android use Chrome. On iPhone use the free Bluefy app.");
+    connectBtn.disabled = true;
+    document.getElementById('showAll').disabled = true;
+  }
+
+  async function attach() {
+    const server = await device.gatt.connect();
+    const service = await server.getPrimaryService(SERVICE);
+    characteristic = await service.getCharacteristic(CHARACTERISTIC);
+    setControls(true);
+    connectBtn.textContent = 'Connected';
+    setStatus('Connected');
+  }
+
+  async function connect(showAll) {
+    try {
+      setStatus('Looking for the player...');
+      const options = showAll
+        ? { acceptAllDevices: true, optionalServices: [SERVICE] }
+        : { filters: [{ namePrefix: 'BT24' }], optionalServices: [SERVICE] };
+      device = await navigator.bluetooth.requestDevice(options);
+      device.addEventListener('gattserverdisconnected', onDisconnected);
+      setStatus('Connecting...');
+      await attach();
+    } catch (e) {
+      setControls(false);
+      if (e.name === 'NotFoundError') {
+        setStatus('No device chosen. Tap Connect and pick the player (BT24).');
+      } else {
+        setStatus('Could not connect: ' + (e.message || e));
+      }
+    }
+  }
+
+  async function onDisconnected() {
+    setControls(false);
+    connectBtn.textContent = 'Connect to player';
+    setStatus('Disconnected. Trying to reconnect...');
+    try {
+      await attach();
+    } catch (e) {
+      setStatus('Disconnected. Tap Connect to try again.');
+    }
+  }
+
+  async function send(letter) {
+    if (!characteristic || busy) return;
+    busy = true;
+    try {
+      const data = new Uint8Array([letter.charCodeAt(0)]);
+      if (characteristic.writeValueWithoutResponse) {
+        await characteristic.writeValueWithoutResponse(data);
+      } else {
+        await characteristic.writeValue(data);
+      }
+    } catch (e) {
+      setStatus('Send failed: ' + (e.message || e));
+    }
+    busy = false;
+  }
+
+  connectBtn.addEventListener('click', () => connect(false));
+  document.getElementById('showAll').addEventListener('click', () => connect(true));
+  Object.entries(COMMANDS).forEach(([id, letter]) => {
+    document.getElementById(id).addEventListener('click', () => send(letter));
+  });
+</script>
+</body>
+</html>
