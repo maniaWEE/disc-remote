@@ -2,64 +2,188 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Disc player remote</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Disc player</title>
 <style>
-  :root { color-scheme: light dark; }
-  body { font-family: system-ui, sans-serif; margin: 0 auto; padding: 24px; max-width: 420px; text-align: center; }
-  h1 { font-size: 22px; font-weight: 600; }
-  #status { margin: 12px 0 20px; font-size: 15px; opacity: .8; min-height: 1.4em; }
-  button { font-size: 18px; border-radius: 16px; border: 1px solid #8886; padding: 20px 10px; width: 100%; cursor: pointer; background: #8882; color: inherit; }
-  button:disabled { opacity: .4; cursor: default; }
-  button:active:not(:disabled) { transform: scale(.97); }
-  #connect { background: #2563eb; color: #fff; border: none; margin-bottom: 8px; }
-  #showAll { background: none; border: none; font-size: 13px; opacity: .7; padding: 8px; text-decoration: underline; margin-bottom: 16px; }
-  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  :root { color-scheme: light dark; --accent: #2563eb; --line: #8885; --soft: #8881; }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 460px; margin: 0 auto; padding: 18px 18px 24px; text-align: center; }
+
+  .top { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 18px; }
+  .top h1 { font-size: 15px; font-weight: 600; margin: 0; letter-spacing: .02em; opacity: .75; }
+  #connect { font-size: 14px; padding: 9px 16px; border-radius: 999px; border: none; background: var(--accent); color: #fff; cursor: pointer; }
+  #connect:disabled { opacity: .55; cursor: default; }
+  #status { font-size: 13px; opacity: .7; min-height: 1.3em; margin: -8px 0 14px; }
+  #showAll { background: none; border: none; font-size: 12px; opacity: .6; text-decoration: underline; cursor: pointer; color: inherit; padding: 4px; }
+
+  .idle { margin: 32px auto 8px; }
+  .idle .ring { width: min(70vw, 280px); aspect-ratio: 1; margin: 0 auto 18px; border-radius: 50%; border: 2px dashed var(--line); display: grid; place-items: center; }
+  .idle .ring span { width: 18%; aspect-ratio: 1; border-radius: 50%; background: var(--soft); border: 1px solid var(--line); }
+  .idle p { margin: 0; font-size: 17px; opacity: .8; }
+
+  .art { width: min(78vw, 320px); aspect-ratio: 1; display: block; margin: 6px auto 16px; border-radius: 50%; object-fit: cover;
+         box-shadow: 0 6px 24px #0004; animation: spin 30s linear infinite; }
+  .art.paused { animation-play-state: paused; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) { .art { animation: none; } }
+
+  h2 { font-size: 22px; font-weight: 650; margin: 0 0 4px; }
+  .badge { display: inline-block; font-size: 12px; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--line); opacity: .8; margin-bottom: 6px; }
+
+  .lyrics { margin: 18px 0 8px; text-align: center; line-height: 1.55; font-size: 16px; }
+  .lyrics .tag { margin: 18px 0 4px; font-size: 12px; letter-spacing: .12em; text-transform: uppercase; opacity: .55; font-weight: 600; }
+  .lyrics .gap { height: 6px; }
+  .lyrics .line { padding: 1px 0; }
+
+  .demo { margin: 14px 0; font-size: 13px; }
+  .demo button { margin: 2px; padding: 6px 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--soft); color: inherit; cursor: pointer; }
+
+  .bar { position: sticky; bottom: 0; background: Canvas; border-top: 1px solid var(--line);
+         padding: 12px 14px max(14px, env(safe-area-inset-bottom)); }
+  .bar .grid { max-width: 460px; margin: 0 auto; display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  .bar button { font-size: 16px; padding: 16px 4px; border-radius: 14px; border: 1px solid var(--line); background: var(--soft); color: inherit; cursor: pointer; }
+  .bar button:disabled { opacity: .4; cursor: default; }
+  .bar button:active:not(:disabled) { transform: scale(.97); }
 </style>
 </head>
 <body>
-  <h1>Disc player remote</h1>
+<main>
+  <div class="top">
+    <h1>Disc player</h1>
+    <button id="connect">Connect</button>
+  </div>
   <div id="status">Not connected</div>
-
-  <button id="connect">Connect to player</button>
   <button id="showAll">Can't see it? Show all devices</button>
 
+  <section id="idle" class="idle">
+    <div class="ring"><span></span></div>
+    <p>Place a disc on the player</p>
+  </section>
+
+  <section id="now" hidden>
+    <img id="art" class="art" alt="">
+    <h2 id="title"></h2>
+    <div id="pausedBadge" class="badge" hidden>Paused</div>
+    <div id="lyrics" class="lyrics"></div>
+  </section>
+
+  <div id="demo" class="demo" hidden>
+    Preview:
+    <button data-track="1">1</button><button data-track="2">2</button><button data-track="3">3</button><button data-track="4">4</button><button data-track="0">none</button>
+  </div>
+</main>
+
+<div class="bar">
   <div class="grid">
     <button id="play" disabled>Play</button>
     <button id="pause" disabled>Pause</button>
-    <button id="down" disabled>Volume &minus;</button>
-    <button id="up" disabled>Volume +</button>
+    <button id="down" disabled>Vol &minus;</button>
+    <button id="up" disabled>Vol +</button>
   </div>
+</div>
 
+<script src="songs.js"></script>
 <script>
   const SERVICE = 0xFFE0;
   const CHARACTERISTIC = 0xFFE1;
   const COMMANDS = { play: 'p', pause: 's', up: 'u', down: 'd' };
 
-  const statusEl = document.getElementById('status');
-  const connectBtn = document.getElementById('connect');
-  const controls = Object.keys(COMMANDS).map(id => document.getElementById(id));
+  const $ = id => document.getElementById(id);
+  const statusEl = $('status'), connectBtn = $('connect'), showAllBtn = $('showAll');
+  const idleEl = $('idle'), nowEl = $('now'), artEl = $('art'), titleEl = $('title');
+  const pausedBadge = $('pausedBadge'), lyricsEl = $('lyrics');
+  const controls = Object.keys(COMMANDS).map($);
 
-  let device = null;
-  let characteristic = null;
-  let busy = false;
+  let device = null, characteristic = null, busy = false;
+  let currentTrack = 0, paused = false, renderedTrack = -1, rxBuffer = '';
 
-  function setStatus(text) { statusEl.textContent = text; }
+  function setStatus(t) { statusEl.textContent = t; }
   function setControls(on) { controls.forEach(b => b.disabled = !on); }
 
+  // ---------- Showing the song ----------
+  function renderLyrics(text) {
+    lyricsEl.textContent = '';
+    text.split('\n').forEach(raw => {
+      const line = raw.trim();
+      const el = document.createElement('div');
+      if (!line) {
+        el.className = 'gap';
+      } else if (line.startsWith('[')) {
+        el.className = 'tag';
+        el.textContent = line.replace(/[\[\]]/g, '');
+      } else {
+        el.className = 'line';
+        el.textContent = line;
+      }
+      lyricsEl.appendChild(el);
+    });
+  }
+
+  function render() {
+    const playing = currentTrack !== 0;
+    idleEl.hidden = playing;
+    nowEl.hidden = !playing;
+    if (!playing) { renderedTrack = -1; return; }
+
+    if (renderedTrack !== currentTrack) {
+      const song = (typeof SONGS !== 'undefined') ? SONGS[String(currentTrack)] : null;
+      titleEl.textContent = song ? song.title : 'Track ' + currentTrack;
+      if (song && song.image) {
+        artEl.src = song.image;
+        artEl.alt = song.title + ' disc';
+        artEl.hidden = false;
+      } else {
+        artEl.hidden = true;
+      }
+      renderLyrics(song ? song.lyrics : '');
+      window.scrollTo({ top: 0 });
+      renderedTrack = currentTrack;
+    }
+    artEl.classList.toggle('paused', paused);
+    pausedBadge.hidden = !paused;
+  }
+
+  // ---------- Messages from the player ----------
+  // T<n>  = track n is playing (T0 = nothing playing)
+  // P1 / P0 = paused / not paused
+  function handleLine(line) {
+    let m;
+    if ((m = /^T(\d+)$/.exec(line))) { currentTrack = parseInt(m[1], 10); if (currentTrack === 0) paused = false; render(); }
+    else if ((m = /^P([01])$/.exec(line))) { paused = m[1] === '1'; render(); }
+  }
+
+  function onData(event) {
+    rxBuffer += new TextDecoder().decode(event.target.value);
+    let i;
+    while ((i = rxBuffer.indexOf('\n')) >= 0) {
+      const line = rxBuffer.slice(0, i).trim();
+      rxBuffer = rxBuffer.slice(i + 1);
+      if (line) handleLine(line);
+    }
+    if (rxBuffer.length > 64) rxBuffer = '';
+  }
+
+  // ---------- Bluetooth ----------
   if (!navigator.bluetooth) {
     setStatus("This browser can't use Bluetooth. On Android use Chrome. On iPhone use the free Bluefy app.");
     connectBtn.disabled = true;
-    document.getElementById('showAll').disabled = true;
+    showAllBtn.hidden = true;
   }
 
   async function attach() {
     const server = await device.gatt.connect();
     const service = await server.getPrimaryService(SERVICE);
     characteristic = await service.getCharacteristic(CHARACTERISTIC);
+    try {
+      await characteristic.startNotifications();
+      characteristic.addEventListener('characteristicvaluechanged', onData);
+    } catch (e) { /* notifications unavailable: buttons still work */ }
     setControls(true);
     connectBtn.textContent = 'Connected';
     setStatus('Connected');
+    send('?');  // ask the player what is playing right now
   }
 
   async function connect(showAll) {
@@ -74,23 +198,17 @@
       await attach();
     } catch (e) {
       setControls(false);
-      if (e.name === 'NotFoundError') {
-        setStatus('No device chosen. Tap Connect and pick the player (BT24).');
-      } else {
-        setStatus('Could not connect: ' + (e.message || e));
-      }
+      if (e.name === 'NotFoundError') setStatus('No device chosen. Tap Connect and pick the player (BT24).');
+      else setStatus('Could not connect: ' + (e.message || e));
     }
   }
 
   async function onDisconnected() {
     setControls(false);
-    connectBtn.textContent = 'Connect to player';
+    connectBtn.textContent = 'Connect';
     setStatus('Disconnected. Trying to reconnect...');
-    try {
-      await attach();
-    } catch (e) {
-      setStatus('Disconnected. Tap Connect to try again.');
-    }
+    try { await attach(); }
+    catch (e) { setStatus('Disconnected. Tap Connect to try again.'); }
   }
 
   async function send(letter) {
@@ -98,11 +216,8 @@
     busy = true;
     try {
       const data = new Uint8Array([letter.charCodeAt(0)]);
-      if (characteristic.writeValueWithoutResponse) {
-        await characteristic.writeValueWithoutResponse(data);
-      } else {
-        await characteristic.writeValue(data);
-      }
+      if (characteristic.writeValueWithoutResponse) await characteristic.writeValueWithoutResponse(data);
+      else await characteristic.writeValue(data);
     } catch (e) {
       setStatus('Send failed: ' + (e.message || e));
     }
@@ -110,10 +225,17 @@
   }
 
   connectBtn.addEventListener('click', () => connect(false));
-  document.getElementById('showAll').addEventListener('click', () => connect(true));
-  Object.entries(COMMANDS).forEach(([id, letter]) => {
-    document.getElementById(id).addEventListener('click', () => send(letter));
-  });
+  showAllBtn.addEventListener('click', () => connect(true));
+  Object.entries(COMMANDS).forEach(([id, letter]) => $(id).addEventListener('click', () => send(letter)));
+
+  // ---------- Preview mode: open the page with #demo on the end ----------
+  if (location.hash === '#demo') {
+    $('demo').hidden = false;
+    document.querySelectorAll('#demo button').forEach(b =>
+      b.addEventListener('click', () => { paused = false; currentTrack = parseInt(b.dataset.track, 10); render(); }));
+  }
+
+  render();
 </script>
 </body>
 </html>
