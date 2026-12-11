@@ -41,8 +41,6 @@
   .lyrics .gap { height: 6px; }
   .lyrics .line { padding: 1px 0; }
 
-  .demo { margin: 14px 0; font-size: 13px; }
-  .demo button { margin: 2px; padding: 6px 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--soft); color: inherit; cursor: pointer; }
 
   .bar { position: sticky; bottom: 0; background: Canvas; border-top: 1px solid var(--line);
          padding: 12px 14px max(14px, env(safe-area-inset-bottom)); }
@@ -75,10 +73,6 @@
     <div id="lyrics" class="lyrics"></div>
   </section>
 
-  <div id="demo" class="demo" hidden>
-    Preview:
-    <button data-track="1">1</button><button data-track="2">2</button><button data-track="3">3</button><button data-track="4">4</button><button data-track="0">none</button>
-  </div>
 </main>
 
 <div class="bar">
@@ -241,12 +235,6 @@
   showAllBtn.addEventListener('click', () => connect(true));
   Object.entries(COMMANDS).forEach(([id, letter]) => $(id).addEventListener('click', () => send(letter)));
 
-  // ---------- Preview mode: open the page with #demo on the end ----------
-  if (location.hash === '#demo') {
-    $('demo').hidden = false;
-    document.querySelectorAll('#demo button').forEach(b =>
-      b.addEventListener('click', () => { paused = false; currentTrack = parseInt(b.dataset.track, 10); render(); }));
-  }
 
   render();
 </script>
