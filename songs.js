@@ -33,7 +33,7 @@ const SONGS = {
     "title": "Late to Snap",
     "image": "images/5.jpg",
     "artist": "SNAPSTREAK",
-    "bio": "A 5-member K-pop girl group that debuted with a perfect streak of replying to every message within 0.2 seconds, which they have never done since. Their fandom is called 'Seen' because that is all they ever get. Ji-Seen (leader) has opened the group chat 400 times today and replied to none of it. Hana Typing shows three typing dots for an hour and then sends 'lol'. Mina Memory has 47,000 unsent drafts and calls it her archive. Yuri Ghost left everyone on read in 2022 and says it is a lifestyle. Sol (maknae) is the only one who replies on time, so the other four hide her phone. Aqeelah's favorite member is whoever she has left on read the longest.",
+    "bio": "A 5-member K-pop girl group famous for arriving to every trend years after everyone else. They debuted with a song about being late, and were late to their own debut. Fans are called 'Spoilers' because they have already been spoiled on everything. Ji-Seen (leader) watched Infinity War in 2025 and still cries about Tony. Hana Typing keeps a spreadsheet rating every Marvel movie, and the ratings have been 4 stars for six years. Mina Memory says 'I'll watch it later' about every film and has 212 on her list. Yuri Ghost has never seen a single one and just nods at the group chat. Sol (maknae) saw them all in order, on time, and will not stop telling people. Aqeelah is their number one fan and their only Avenger: she watched everything, rated them all, and her final grade is 4 out of 5 stars, mostly because Iron Man makes her feel things.",
     "lyrics": "[Lyrics coming soon]"
   }
 };
