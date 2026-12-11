@@ -30,6 +30,9 @@
   @media (prefers-reduced-motion: reduce) { .art { animation: none; } }
 
   h2 { font-size: 22px; font-weight: 650; margin: 0 0 4px; }
+  .artist { font-size: 15px; opacity: .75; margin-bottom: 8px; }
+  .bio { font-size: 14px; line-height: 1.5; text-align: left; padding: 12px 14px; margin: 12px 0 0; border-radius: 12px; background: var(--soft); border: 1px solid var(--line); }
+  .bio b { display: block; font-size: 11px; letter-spacing: .12em; text-transform: uppercase; opacity: .55; margin-bottom: 4px; }
   .badge { display: inline-block; font-size: 12px; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--line); opacity: .8; margin-bottom: 6px; }
 
   .lyrics { margin: 18px 0 8px; text-align: center; line-height: 1.55; font-size: 16px; }
@@ -65,7 +68,9 @@
   <section id="now" hidden>
     <img id="art" class="art" alt="">
     <h2 id="title"></h2>
+    <div id="artist" class="artist"></div>
     <div id="pausedBadge" class="badge" hidden>Paused</div>
+    <div id="bio" class="bio"></div>
     <div id="lyrics" class="lyrics"></div>
   </section>
 
@@ -93,7 +98,7 @@
   const $ = id => document.getElementById(id);
   const statusEl = $('status'), connectBtn = $('connect'), showAllBtn = $('showAll');
   const idleEl = $('idle'), nowEl = $('now'), artEl = $('art'), titleEl = $('title');
-  const pausedBadge = $('pausedBadge'), lyricsEl = $('lyrics');
+  const artistEl = $('artist'), bioEl = $('bio'), pausedBadge = $('pausedBadge'), lyricsEl = $('lyrics');
   const controls = Object.keys(COMMANDS).map($);
 
   let device = null, characteristic = null, busy = false;
@@ -137,6 +142,13 @@
       } else {
         artEl.hidden = true;
       }
+      artistEl.textContent = song && song.artist ? 'by ' + song.artist : '';
+      bioEl.textContent = '';
+      if (song && song.bio) {
+        const b = document.createElement('b'); b.textContent = 'About the artist';
+        bioEl.appendChild(b); bioEl.appendChild(document.createTextNode(song.bio));
+      }
+      bioEl.hidden = !(song && song.bio);
       renderLyrics(song ? song.lyrics : '');
       window.scrollTo({ top: 0 });
       renderedTrack = currentTrack;
