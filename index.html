@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Disc player</title>
+<meta http-equiv="Cache-Control" content="no-cache">
 <style>
   :root { color-scheme: light dark; --accent: #2563eb; --line: #8885; --soft: #8881; }
   * { box-sizing: border-box; }
@@ -89,7 +90,7 @@
   </div>
 </div>
 
-<script src="songs.js"></script>
+<script>document.write('<script src="songs.js?t=' + Date.now() + '"><\/script>');</script>
 <script>
   const SERVICE = 0xFFE0;
   const CHARACTERISTIC = 0xFFE1;
